@@ -585,7 +585,6 @@ A pasta `docs/` contém os principais documentos do projeto:
 ## ⚠️ Limitações
 
 - As regras de classificação são simplificadas.
-- A análise de vídeo ainda é simulada.
 - A análise da imagem do monitor não utiliza OCR automático.
 - Os dados são simulados ou gerados para demonstração.
 - A análise de sentimento não deve ser interpretada como diagnóstico clínico.
