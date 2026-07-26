@@ -1,6 +1,7 @@
 pandas
 numpy
 opencv-python
+mediapipe
 matplotlib
 scikit-learn
 jupyter

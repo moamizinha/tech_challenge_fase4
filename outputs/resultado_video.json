@@ -1,0 +1,109 @@
+{
+    "tipo_dado": "video",
+    "evento": "analise_de_video_clinico",
+    "gravidade": "alto",
+    "timestamp": "2026-07-26T18:15:01.921246",
+    "arquivo_video": "data\\videos\\fisioterapia.mp4",
+    "frames_processados": 900,
+    "descricao": "Análise de movimentação de paciente via MediaPipe Pose.",
+    "anomalias_detectadas": [
+        {
+            "frame": 3,
+            "timestamp_seg": 0.1,
+            "deslocamento": 0.3519,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 4,
+            "timestamp_seg": 0.13,
+            "deslocamento": 0.3766,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 11,
+            "timestamp_seg": 0.37,
+            "deslocamento": 0.1764,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 49,
+            "timestamp_seg": 1.63,
+            "deslocamento": 0.3758,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 70,
+            "timestamp_seg": 2.33,
+            "deslocamento": 0.2649,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 91,
+            "timestamp_seg": 3.03,
+            "deslocamento": 0.2816,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 129,
+            "timestamp_seg": 4.3,
+            "deslocamento": 0.2756,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 146,
+            "timestamp_seg": 4.87,
+            "deslocamento": 0.2129,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 195,
+            "timestamp_seg": 6.5,
+            "deslocamento": 0.2439,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 196,
+            "timestamp_seg": 6.53,
+            "deslocamento": 0.1586,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 717,
+            "timestamp_seg": 23.9,
+            "deslocamento": 0.3713,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 755,
+            "timestamp_seg": 25.17,
+            "deslocamento": 0.4439,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 758,
+            "timestamp_seg": 25.27,
+            "deslocamento": 0.4291,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        },
+        {
+            "frame": 882,
+            "timestamp_seg": 29.4,
+            "deslocamento": 0.3073,
+            "classificacao": "movimento_brusco",
+            "gravidade": "alto"
+        }
+    ]
+}
