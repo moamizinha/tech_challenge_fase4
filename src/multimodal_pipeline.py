@@ -93,18 +93,20 @@ def executar_pipeline_multimodal() -> dict:
         "Paciente relata falta de ar, tontura e cansaço extremo durante a consulta."
     )
 
-    evento_video = (
-        "Paciente apresentou movimento brusco durante exercício de fisioterapia."
-    )
-
-    intensidade_movimento = 0.82
-
     resultado_audio = analisar_transcricao(transcricao_audio)
 
-    resultado_video = analisar_video_clinico(
-        evento_observado=evento_video,
-        intensidade_movimento=intensidade_movimento
-    )
+    caminho_video = BASE_DIR / "data" / "videos" / "fisioterapia.mp4"
+    if caminho_video.exists():
+        resultado_video = analisar_video_clinico(str(caminho_video))
+    else:
+        resultado_video = {
+            "tipo_dado": "video",
+            "evento": "video_nao_encontrado",
+            "gravidade": "normal",
+            "timestamp": datetime.now().isoformat(),
+            "descricao": "Vídeo não encontrado. Coloque o arquivo em data/videos/fisioterapia.mp4.",
+            "anomalias_detectadas": []
+        }
 
     if CAMINHO_IMAGEM_MONITOR.exists():
         resultado_imagem_sinais = analisar_imagem_monitor(

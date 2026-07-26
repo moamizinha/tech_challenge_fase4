@@ -360,23 +360,35 @@ outputs/resultado_prescricoes.json
 
 ## 🎥 Módulo de Vídeo
 
-O módulo de vídeo simula a análise de eventos clínicos relacionados à movimentação do paciente.
+O módulo de vídeo analisa vídeos clínicos frame a frame utilizando **MediaPipe Pose** para detectar anomalias de movimentação do paciente.
 
 ### Arquivos relacionados
 
 ```text
 src/video_analysis.py
+run_video_demo.py
+data/videos/fisioterapia.mp4
+outputs/resultado_video.json
+outputs/frames_video/
 ```
 
-### Eventos considerados
+### Como obter o vídeo de teste
 
-- Queda;
-- Perda de equilíbrio;
-- Movimento brusco;
-- Imobilidade;
-- Tremor intenso.
+O arquivo de vídeo não está incluído no repositório. Para baixá-lo, instale o `yt-dlp` e execute:
 
-Nesta versão, a análise de vídeo é simulada por meio de descrição do evento observado e intensidade de movimento. Como evolução futura, o módulo pode ser expandido com OpenCV, YOLOv8, OpenPose ou MediaPipe.
+```bash
+pip install yt-dlp
+yt-dlp -f "best[ext=mp4][height<=480]" "https://www.youtube.com/watch?v=2pLT-olgUJs" -o "data/videos/fisioterapia.mp4"
+```
+
+### Anomalias detectadas
+
+- Movimento brusco — deslocamento do quadril acima do limiar esperado entre frames consecutivos;
+- Imobilidade sustentada — ausência de movimento por mais de 3 segundos consecutivos.
+
+### Modelo MediaPipe
+
+O modelo `pose_landmarker_lite.task` é baixado automaticamente na primeira execução e salvo em `data/pose_landmarker.task`.
 
 ---
 
@@ -500,6 +512,12 @@ python run_vital_image_demo.py
 python run_prescription_demo.py
 ```
 
+### Módulo de vídeo clínico
+
+```bash
+python run_video_demo.py
+```
+
 ---
 
 ## 📤 Saídas Geradas
@@ -514,6 +532,8 @@ As principais saídas são armazenadas na pasta `outputs/`.
 | `resultado_audio_azure.json` | Resultado da análise de áudio com Azure |
 | `resultado_imagem_sinais_vitais.json` | Resultado da análise da imagem do monitor |
 | `resultado_prescricoes.json` | Resultado da análise de prescrições |
+| `resultado_video.json` | Resultado da análise de vídeo clínico com MediaPipe |
+| `frames_video/` | Frames de evidência dos eventos anômalos detectados no vídeo |
 | `resultado_pipeline_completo.txt` | Evidência da execução do pipeline completo |
 
 ---

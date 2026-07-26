@@ -40,3 +40,6 @@ outputs/prints_execucao/temp/
 *.mkv
 *.wav
 *.mp3
+
+# Modelos de IA (baixados automaticamente pelo código)
+*.task
