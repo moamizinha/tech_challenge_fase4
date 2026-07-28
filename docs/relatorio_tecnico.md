@@ -2,7 +2,7 @@
 
 ## 1. Introdução
 
-Este projeto tem como objetivo desenvolver uma solução multimodal aplicada ao contexto médico, integrando dados de áudio, vídeo, texto, sinais vitais e prescrições médicas para apoiar a identificação precoce de riscos clínicos.
+Este projeto tem como objetivo desenvolver uma solução multimodal aplicada ao contexto médico, integrando dados de áudio, vídeo, texto, sinais vitais e prescrições médicas para apoiar a identificação precoce de riscos clínicos, com módulo especializado em Depressão Pós-Parto (DPP).
 
 A proposta simula um sistema de monitoramento preventivo capaz de analisar diferentes fontes de dados e gerar alertas automáticos para a equipe médica. A solução foi construída com finalidade acadêmica, utilizando dados simulados, arquivos estruturados e exemplos controlados para demonstrar o fluxo completo de análise e fusão multimodal.
 
@@ -12,12 +12,13 @@ O objetivo principal é realizar a análise e fusão de dados médicos multimoda
 
 A solução considera:
 
-- análise de vídeos clínicos simulados;
+- análise de vídeos clínicos com detecção de pose via MediaPipe;
 - processamento de áudios de consultas médicas;
 - identificação de termos críticos em transcrições;
 - análise de sinais vitais;
 - análise de imagem de monitor multiparamétrico;
 - análise de prescrições médicas simuladas;
+- classificação de risco de Depressão Pós-Parto (DPP);
 - geração de alertas automáticos;
 - integração dos resultados em um pipeline multimodal.
 
@@ -27,28 +28,41 @@ O fluxo da solução foi organizado em etapas:
 
 1. Entrada dos dados simulados;
 2. Análise de áudio e texto;
-3. Análise de vídeo clínico;
+3. Análise de vídeo clínico (MediaPipe Pose);
 4. Detecção de anomalias em sinais vitais;
 5. Análise estruturada de imagem de monitor multiparamétrico;
 6. Análise de prescrições médicas;
-7. Integração dos resultados;
-8. Classificação da gravidade final;
-9. Geração do alerta para a equipe médica.
+7. Classificação de risco DPP (módulo especializado);
+8. Integração dos resultados;
+9. Classificação da gravidade final;
+10. Geração do alerta para a equipe médica.
 
 O fluxo geral pode ser representado da seguinte forma:
 
 ```text
-Áudio / Texto
-+ Vídeo Clínico
-+ Sinais Vitais
-+ Imagem de Monitor
-+ Prescrições Médicas
-        ↓
-Pipeline Multimodal
-        ↓
-Classificação de Gravidade
-        ↓
-Alerta para Equipe Médica
+┌─────────────────────────────────────┐
+│  1. ÁUDIO/TEXTO (Transcrição)       │  → termos críticos + negação + gravidade
+├─────────────────────────────────────┤
+│  2. VÍDEO (MediaPipe Pose)          │  → movimentos bruscos + imobilidade
+├─────────────────────────────────────┤
+│  3. SINAIS VITAIS (Imagem Monitor)  │  → FC, SpO2, PA, Temp, PVC, RESP
+├─────────────────────────────────────┤
+│  4. PRESCRIÇÕES MÉDICAS             │  → duplicidade, dose, suspensão
+├─────────────────────────────────────┤
+│  5. DPP (Matriz de Severidade)      │  → flags clínicas + nível de risco
+└────────────┬────────────────────────┘
+             │
+             ▼
+    ┌─────────────────────┐
+    │ Pipeline Multimodal │
+    │ (Gravidade = MAX)   │
+    └────────┬────────────┘
+             │
+             ▼
+    ┌─────────────────────┐
+    │  Alerta Final para  │
+    │   Equipe Médica     │
+    └─────────────────────┘
 ```
 
 ## 4. Módulo de Áudio e Texto
@@ -70,6 +84,19 @@ A análise considera a identificação de termos críticos, como:
 
 Cada termo identificado é associado a uma categoria clínica e a um nível de gravidade, permitindo classificar o risco do paciente.
 
+O módulo implementa:
+
+- **Normalização de texto** — remoção de acentos e conversão para minúsculas;
+- **Detecção de negação** — frases como "sem falta de ar" não geram alerta;
+- **Remoção de duplicidade** — "cansaço extremo" impede que "cansaço" seja contado separadamente;
+- **Priorização por tamanho** — termos mais longos são analisados primeiro.
+
+Três modos de operação:
+
+1. **Transcrições simuladas** (`run_audio_demo.py`) — análise via CSV;
+2. **Áudio real + SpeechRecognition** (`run_real_audio_demo.py`) — Google Web Speech API;
+3. **Áudio real + Azure** (`run_azure_audio_demo.py`) — Azure Speech-to-Text + Text Analytics.
+
 A base de termos críticos está armazenada em:
 
 ```text
@@ -84,17 +111,18 @@ src/audio_analysis.py
 
 ## 5. Módulo de Vídeo
 
-O módulo de vídeo tem como objetivo simular a análise de vídeos clínicos, como sessões de fisioterapia ou movimentação de pacientes.
+O módulo de vídeo analisa vídeos clínicos reais (sessões de fisioterapia ou movimentação de pacientes) utilizando **MediaPipe Pose** para detecção de pose humana.
 
-A análise considera eventos como:
+A análise processa frames a 30 FPS e calcula o deslocamento do centro do quadril (landmarks 23 e 24) entre frames consecutivos, classificando:
 
-- queda;
-- perda de equilíbrio;
-- movimento brusco;
-- imobilidade;
-- tremor intenso.
+| Deslocamento | Classificação | Gravidade |
+|---|---|---|
+| < 0.01 | Imobilidade | atenção (se > 3s consecutivos) |
+| 0.01 – 0.05 | Movimento normal | normal |
+| 0.05 – 0.15 | Movimento intenso | — |
+| > 0.15 | Movimento brusco | alto |
 
-O sistema classifica o evento observado e gera uma saída estruturada com o tipo de dado, evento, gravidade, timestamp e descrição.
+Nos testes com vídeo real de fisioterapia (30 segundos, 900 frames), o módulo detectou **14 movimentos bruscos** em timestamps variados, todos classificados com gravidade **alto**.
 
 O módulo principal está implementado em:
 
@@ -102,26 +130,33 @@ O módulo principal está implementado em:
 src/video_analysis.py
 ```
 
-Nesta versão, a análise de vídeo é simulada por meio de descrição do evento observado e intensidade de movimento. Como evolução futura, o módulo pode ser expandido com OpenCV, YOLOv8, OpenPose ou MediaPipe para análise automática de frames, postura e movimentos.
+O script de demonstração está em:
+
+```text
+run_video_demo.py
+```
 
 ## 6. Detecção de Anomalias em Sinais Vitais
 
-O módulo de detecção de anomalias analisa sinais vitais simulados, como:
+O módulo de detecção de anomalias analisa sinais vitais, como:
 
 - frequência cardíaca;
 - pressão arterial;
 - saturação de oxigênio;
 - temperatura corporal.
 
-Foram criadas regras iniciais para identificar situações como:
+Regras de classificação:
 
-- taquicardia;
-- bradicardia;
-- pressão arterial elevada;
-- pressão arterial baixa;
-- hipoxemia;
-- febre;
-- hipotermia.
+| Sinal Vital | Condição | Gravidade |
+|---|---|---|
+| Frequência cardíaca | < 50 bpm | alto |
+| Frequência cardíaca | > 120 bpm | alto |
+| Pressão arterial | > 160/100 mmHg | alto |
+| Pressão arterial | < 90/60 mmHg | atenção |
+| Saturação de oxigênio | < 90% | **crítico** |
+| Saturação de oxigênio | 90–93% | alto |
+| Temperatura | ≥ 38 °C | atenção |
+| Temperatura | < 35 °C | alto |
 
 A base simulada está armazenada em:
 
@@ -135,78 +170,204 @@ O módulo principal está implementado em:
 src/anomaly_detection.py
 ```
 
-## 7. Pipeline Multimodal
+## 7. Módulo de Imagem de Monitor Multiparamétrico
 
-O pipeline multimodal integra os resultados dos módulos de áudio, vídeo, sinais vitais, imagem de monitor e prescrições médicas.
+O módulo analisa imagem de monitor de sinais vitais, extraindo valores estruturados e aplicando regras de detecção de anomalias complementares (frequência respiratória e PVC).
 
-A gravidade final é definida com base na maior severidade identificada entre os módulos analisados.
+Os sinais vitais extraídos da imagem do monitor:
 
-Os níveis considerados são:
+| Parâmetro | Valor | Resultado |
+|---|---|---|
+| FC/ECG | 120 bpm | Alerta alto |
+| SpO2 | 98% | Normal |
+| RESP | 24 rpm | Alerta atenção |
+| ETCO2 | 35 mmHg | Normal |
+| PVC média | 14 mmHg | Alerta alto |
+| TEMP | 36.7 °C | Normal |
+| PNI | 119/79 mmHg | Normal |
 
-- normal;
-- atenção;
-- alto;
-- crítico.
+O monitor também apresentou alertas visuais "FC ALTA" e "PVC ALTA", ambos classificados como **alto**.
 
-A prioridade utilizada é:
+O módulo principal está implementado em:
 
 ```text
-crítico > alto > atenção > normal
+src/vital_signs_image_analysis.py
 ```
 
-O pipeline principal está implementado em:
+## 8. Módulo de Prescrições Médicas
+
+O módulo de análise de prescrições detecta anomalias em prescrições médicas, como:
+
+- **Duplicidade** — mesmo medicamento prescrito duas vezes (crítico para alto risco);
+- **Aumento de dose** — aumento expressivo, especialmente em medicamentos de alto risco;
+- **Suspensão inesperada** — interrupção sem justificativa em tratamento ativo;
+- **Medicamento de alto risco** — uso de fármacos que requerem atenção especial.
+
+Medicamentos de maior atenção:
+
+| Medicamento | Motivo de Atenção |
+|---|---|
+| Insulina | Alterações de dose podem causar risco metabólico |
+| Heparina | Anticoagulante com risco em caso de duplicidade |
+| Morfina | Opioide com risco associado ao aumento de dose |
+| Midazolam | Sedativo com potencial risco respiratório |
+
+Resultados de validação (100% de acerto):
+
+| Prescrição | Medicamento | Tipo | Gravidade Detectada | Gravidade Esperada |
+|---|---|---|---|---|
+| PRESC_001 | Dipirona | sem_alteracao | normal | normal |
+| PRESC_002 | Insulina | aumento_dose | alto | alto |
+| PRESC_003 | Heparina | duplicidade | crítico | crítico |
+| PRESC_004 | Morfina | aumento_dose | crítico | crítico |
+| PRESC_005 | Losartana | sem_alteracao | normal | normal |
+| PRESC_006 | Antibiótico | suspensao | alto | alto |
+| PRESC_007 | Midazolam | aumento_dose | crítico | crítico |
+| PRESC_008 | Paracetamol | aumento_dose | atenção | atenção |
+
+O módulo principal está implementado em:
+
+```text
+src/prescription_analysis.py
+```
+
+## 9. Módulo de Depressão Pós-Parto (DPP)
+
+O módulo especializado em DPP implementa uma **matriz de severidade** para classificar o risco de depressão pós-parto com base em flags clínicas detectadas em transcrições de consultas.
+
+### 9.1. Níveis de Risco
+
+| Nível | Rótulo | Gravidade Pipeline | Revisão Humana | Ação Clínica |
+|---|---|---|---|---|
+| HIGH_RISK | Alto Risco | **crítico** | Sempre obrigatória | Encaminhamento imediato para avaliação psiquiátrica. Contato ativo em 24h. |
+| MONITORING | Monitorar | atenção | Condicional (< 75%) | Acompanhamento próximo em 1-2 semanas. Aplicar escala EPDS. |
+| LOW_RISK | Baixo Risco | normal | Condicional (< 55%) | Monitoramento de rotina. Orientação sobre sinais de alerta. |
+
+### 9.2. Flags Clínicas de Alto Risco
+
+O sistema detecta **46+ frases** de alto risco organizadas em categorias:
+
+- **Ideação suicida** — "vontade de morrer", "penso em morrer", "quero desaparecer";
+- **Risco de dano ao bebê** — "machucar meu filho", "machucar o bebê", "abandonar o bebê";
+- **Psicose puerperal** — "ouço vozes", "vejo coisas", "perdendo a sanidade";
+- **Dissociação** — "saio do meu corpo", "não me reconheço no espelho", "não sou mais eu";
+- **Automutilação** — "me machucar", "aperto meu braço";
+- **Perda de controle** — "medo de mim mesma", "pensamentos horríveis".
+
+### 9.3. Flags de Monitoramento
+
+O sistema detecta **11 frases** de nível monitoramento:
+
+- "choro sem motivo", "não sou boa mãe", "me sinto culpada";
+- "ansiedade constante", "não consigo relaxar";
+- "verificando se está respirando", "dias bons e dias ruins".
+
+### 9.4. Termos Críticos DPP
+
+A base de 36 termos críticos específicos para DPP está em:
+
+```text
+data/termos_criticos_dpp.csv
+```
+
+Abrange categorias: ideação suicida, dano ao bebê, psicose, dissociação, pensamentos intrusivos, perda de controle, automutilação, humor, culpa e ansiedade.
+
+### 9.5. Regras de Escalada
+
+O sistema aplica regras de salvaguarda clínica:
+
+1. Flag HIGH_RISK + nível LOW_RISK → eleva para MONITORING ou HIGH_RISK;
+2. Flag HIGH_RISK + nível MONITORING → eleva para HIGH_RISK se probabilidade ≥ 20%;
+3. LOW_RISK nunca coexiste com flag clínica ativa;
+4. Qualquer flag disparada → revisão humana obrigatória.
+
+### 9.6. Pipeline de Áudio DPP (6 etapas)
+
+```text
+1. Ingestão        → Recebe áudio WAV ou texto JSON
+2. Transcrição STT → faster-whisper (local) ou Azure AI Speech (nuvem)
+3. NLP/Classificação → TF-IDF + LDA + Regressão Logística + flags clínicas
+4. Risk Engine     → Calibração com StandardScaler + LogReg + regras de confiança
+5. Salvaguarda     → Segunda camada: força revisão se flags ativas
+6. Alerta          → Enfileira resultado para revisão humana
+```
+
+### 9.7. Resultados da Validação DPP
+
+O checklist DPP foi executado com **15 cenários clínicos** (`data/cenarios_clinicos_dpp.csv`) cobrindo todos os níveis:
+
+| Cenários | Acertos | Taxa |
+|---|---|---|
+| 15 | 14 | **93.3%** |
+
+O único cenário não classificado corretamente (cenário 11: "Conflito trabalho-maternidade com culpa") expressava culpa de forma indireta ("Culpa por deixar o bebê"), sem corresponder exatamente a uma das frases monitoradas. Isso representa uma limitação conhecida da abordagem baseada em regras, que pode ser mitigada com modelos de NLP mais avançados (embeddings semânticos).
+
+Os módulos estão implementados em:
+
+```text
+src/severity_matrix.py    — Matriz de severidade e classificação DPP
+src/pipeline_spec.py      — Especificação do fluxo multimodal DPP
+```
+
+## 10. Pipeline Multimodal Integrado
+
+O pipeline multimodal integra os seguintes módulos:
+
+- áudio e texto (termos críticos gerais);
+- vídeo clínico (MediaPipe Pose);
+- imagem de monitor de sinais vitais;
+- prescrições médicas;
+- análise de risco DPP (módulo especializado).
+
+O arquivo principal do pipeline é:
 
 ```text
 src/multimodal_pipeline.py
 ```
 
-A execução geral do projeto é feita pelo arquivo:
+### 10.1. Regra de Fusão
+
+A gravidade final é definida pela **maior severidade** identificada entre todos os módulos:
 
 ```text
-run_demo.py
+gravidade_final = MAX(áudio, vídeo, imagem, prescrições)
 ```
 
-## 8. Exemplo de Alerta Gerado
+Hierarquia: `crítico > alto > atenção > normal`
 
-Um exemplo de alerta crítico pode ocorrer quando o paciente apresenta:
+### 10.2. Recomendações por Gravidade
 
-- relato de falta de ar;
-- tontura;
-- cansaço extremo;
-- alteração detectada em sinais vitais;
-- movimento brusco durante fisioterapia;
-- alteração crítica em prescrição médica.
+| Gravidade | Recomendação | Prazo |
+|---|---|---|
+| Crítico | Acionar equipe médica imediatamente e priorizar atendimento | 0–24h |
+| Alto | Encaminhar alerta para avaliação clínica urgente | 24–48h |
+| Atenção | Manter paciente em observação e revisar sinais clínicos | Rotina |
+| Normal | Sem anomalias relevantes detectadas no momento | — |
 
-Nesse caso, o sistema gera uma recomendação para acionar a equipe médica imediatamente.
+### 10.3. Exemplo de Saída Completa
 
-A saída final é salva em:
-
-```text
-outputs/exemplos_alertas.json
+```json
+{
+    "paciente_id": "PACIENTE_SIMULADO_001",
+    "timestamp": "2026-07-28T...",
+    "gravidade_final": "crítico",
+    "recomendacao": "Acionar equipe médica imediatamente e priorizar atendimento.",
+    "resultados_modulos": [
+        { "tipo_dado": "audio_texto", "gravidade": "crítico" },
+        { "tipo_dado": "video", "gravidade": "normal" },
+        { "tipo_dado": "imagem_sinais_vitais", "gravidade": "alto" },
+        { "tipo_dado": "prescricoes", "gravidade": "crítico" }
+    ]
+}
 ```
 
-## 9. Tecnologias Utilizadas
+## 11. Implementação do Módulo de Áudio
 
-As tecnologias utilizadas e previstas para o desenvolvimento da solução são:
-
-- Python;
-- CSV e JSON para organização dos dados;
-- SpeechRecognition para transcrição automática de áudio;
-- Google Web Speech API como alternativa viável para reconhecimento de fala;
-- OpenCV como tecnologia prevista para evolução da análise de vídeo;
-- Azure Speech to Text como serviço previsto para integração em nuvem;
-- Azure Text Analytics como serviço previsto para análise textual;
-- Azure Computer Vision como possibilidade futura para extração automática de sinais vitais em imagens;
-- GitHub para versionamento;
-- VS Code para desenvolvimento;
-- Jupyter Notebook como alternativa para demonstração.
-
-## 10. Implementação do Módulo de Áudio
-
-O módulo de áudio foi implementado com duas abordagens:
+O módulo de áudio foi implementado com três abordagens:
 
 1. Análise de transcrições simuladas;
-2. Análise de um arquivo de áudio real em formato WAV.
+2. Análise de um arquivo de áudio real em formato WAV (SpeechRecognition);
+3. Análise via Azure Speech-to-Text + Azure Text Analytics.
 
 Na primeira abordagem, o sistema lê o arquivo:
 
@@ -214,15 +375,7 @@ Na primeira abordagem, o sistema lê o arquivo:
 data/transcricoes_audio_simuladas.csv
 ```
 
-Esse arquivo contém falas simuladas de pacientes, termos esperados e gravidade esperada.
-
-Na segunda abordagem, foi utilizado o script:
-
-```text
-run_real_audio_demo.py
-```
-
-Esse script realiza o seguinte fluxo:
+Na segunda abordagem, foi utilizado o script `run_real_audio_demo.py`, que realiza:
 
 ```text
 arquivo de áudio → transcrição automática → análise de termos críticos → classificação de risco
@@ -242,128 +395,24 @@ O sistema identificou os seguintes termos críticos:
 | tontura | neurológico | alto |
 | cansaço extremo | geral | alto |
 
-A gravidade final do módulo de áudio foi classificada como:
+A gravidade final do módulo de áudio foi classificada como **crítico**.
 
-```text
-crítico
-```
+Validação com 5 transcrições de teste: **100% de acerto** (5/5).
 
-O resultado estruturado foi salvo em:
-
-```text
-outputs/resultado_audio_real.json
-```
-
-A evidência da execução foi registrada em:
-
-```text
-outputs/resultado_audio_real.txt
-```
-
-## 11. Implementação do Módulo de Sinais Vitais
+## 12. Implementação do Módulo de Sinais Vitais
 
 O módulo de sinais vitais foi implementado a partir de duas fontes:
 
-1. Base simulada em CSV;
-2. Imagem de monitor multiparamétrico.
+1. Base simulada em CSV (`data/sinais_vitais_simulados.csv`);
+2. Imagem de monitor multiparamétrico (`data/images/monitor_sinais_vitais.png`).
 
-A base simulada está armazenada em:
+Nesta versão acadêmica, os valores exibidos na imagem do monitor foram extraídos de forma estruturada assistida. Em uma evolução futura, essa etapa pode ser automatizada com OCR ou Azure Computer Vision.
 
-```text
-data/sinais_vitais_simulados.csv
-```
+Resultado da análise: gravidade **alto**, com 4 alertas detectados (FC alta, frequência respiratória elevada, PVC elevada, alertas visuais).
 
-A imagem do monitor está armazenada em:
+## 13. Implementação do Módulo de Prescrições
 
-```text
-data/images/monitor_sinais_vitais.png
-```
-
-A análise por imagem foi implementada no arquivo:
-
-```text
-src/vital_signs_image_analysis.py
-```
-
-Nesta versão acadêmica, os valores exibidos na imagem do monitor foram extraídos de forma estruturada assistida. Em uma evolução futura, essa etapa pode ser automatizada com OCR ou serviços de visão computacional, como Azure Computer Vision.
-
-Os sinais vitais considerados na imagem foram:
-
-| Parâmetro | Valor |
-|---|---|
-| Frequência cardíaca | 120 bpm |
-| Saturação de oxigênio | 98% |
-| Frequência respiratória | 24 rpm |
-| ETCO2 | 35 mmHg |
-| Temperatura | 36.7 °C |
-| Pressão arterial | 119/79 mmHg |
-| PVC média | 14 mmHg |
-
-O monitor também apresentou alertas visuais, como:
-
-```text
-FC ALTA
-PVC ALTA
-```
-
-Com base nesses valores, o módulo identificou alterações relacionadas à frequência cardíaca, frequência respiratória e PVC elevada.
-
-A execução da análise da imagem pode ser feita pelo script:
-
-```text
-run_vital_image_demo.py
-```
-
-O resultado estruturado é salvo em:
-
-```text
-outputs/resultado_imagem_sinais_vitais.json
-```
-
-## 12. Implementação do Módulo de Prescrições
-
-Além dos sinais vitais, foi implementado um módulo de análise de prescrições médicas simuladas.
-
-A base utilizada está em:
-
-```text
-data/prescricoes_simuladas.csv
-```
-
-O código principal está em:
-
-```text
-src/prescription_analysis.py
-```
-
-O objetivo desse módulo é detectar anomalias em prescrições, como:
-
-- aumento inesperado de dose;
-- duplicidade de medicamento;
-- suspensão inesperada;
-- uso de medicamento de maior atenção.
-
-Foram considerados medicamentos de maior atenção, como:
-
-| Medicamento | Motivo de Atenção |
-|---|---|
-| Insulina | Alterações de dose podem causar risco metabólico |
-| Heparina | Anticoagulante com risco em caso de duplicidade |
-| Morfina | Opioide com risco associado ao aumento de dose |
-| Midazolam | Sedativo com potencial risco respiratório |
-
-A execução do módulo validou os seguintes cenários:
-
-| Prescrição | Gravidade Detectada | Gravidade Esperada |
-|---|---|---|
-| PRESC_001 | normal | normal |
-| PRESC_002 | alto | alto |
-| PRESC_003 | crítico | crítico |
-| PRESC_004 | crítico | crítico |
-| PRESC_005 | normal | normal |
-| PRESC_006 | alto | alto |
-| PRESC_007 | crítico | crítico |
-| PRESC_008 | atenção | atenção |
+A execução do módulo validou todos os 8 cenários com **100% de acerto** entre gravidade detectada e esperada.
 
 O resultado estruturado foi salvo em:
 
@@ -371,118 +420,130 @@ O resultado estruturado foi salvo em:
 outputs/resultado_prescricoes.json
 ```
 
-A evidência da execução foi registrada em:
+## 14. Checklist Completo de Validação
+
+O script `run_checklist_dpp.py` executa todas as verificações de forma integrada:
+
+1. **Checklist DPP** — 15 cenários clínicos → 93.3% de acerto (14/15);
+2. **Pipeline Multimodal** — execução completa → gravidade final: crítico;
+3. **Matriz de Severidade DPP** — 8 exemplos de validação → 100% de acerto (8/8);
+4. **Validação Áudio Geral** — 5 transcrições → 100% de acerto (5/5);
+5. **Validação Prescrições** — 8 prescrições → 100% de acerto (8/8);
+6. **Validação Imagem** — monitor multiparamétrico → gravidade alto (4 alertas).
+
+O resultado consolidado é salvo em:
 
 ```text
-outputs/resultado_prescricoes.txt
+outputs/resultado_checklist_dpp.json
 ```
 
-## 13. Pipeline Multimodal Integrado
+## 15. Resultados Obtidos
 
-O pipeline multimodal foi atualizado para integrar os seguintes módulos:
+### 15.1. Taxas de Acerto por Módulo
 
-- áudio e texto;
-- vídeo clínico simulado;
-- imagem de monitor de sinais vitais;
-- prescrições médicas simuladas.
+| Módulo | Total | Acertos | Taxa |
+|---|---|---|---|
+| Checklist DPP | 15 cenários | 14 | 93.3% |
+| Matriz Severidade DPP | 8 exemplos | 8 | 100.0% |
+| Áudio Geral | 5 transcrições | 5 | 100.0% |
+| Prescrições | 8 prescrições | 8 | 100.0% |
 
-O arquivo principal do pipeline é:
-
-```text
-src/multimodal_pipeline.py
-```
-
-A execução geral é realizada por meio do script:
-
-```text
-run_demo.py
-```
-
-O pipeline completo realiza o seguinte fluxo:
-
-```text
-áudio/texto
-+ vídeo clínico
-+ imagem de sinais vitais
-+ prescrições médicas
-→ fusão multimodal
-→ classificação de gravidade
-→ alerta final para equipe médica
-```
-
-A gravidade final é definida pela maior severidade identificada entre os módulos.
-
-A ordem de prioridade utilizada é:
-
-```text
-crítico > alto > atenção > normal
-```
-
-Na demonstração completa, o sistema classificou o caso como crítico, pois foram identificados eventos críticos no áudio e nas prescrições, além de eventos de alto risco em sinais vitais e vídeo.
-
-A saída final é salva em:
-
-```text
-outputs/exemplos_alertas.json
-```
-
-A evidência da execução completa é registrada em:
-
-```text
-outputs/resultado_pipeline_completo.txt
-```
-
-## 14. Resultados Obtidos
-
-Os principais resultados obtidos foram:
-
-- criação da estrutura completa do repositório GitHub;
-- implementação do módulo de áudio com transcrição automática;
-- validação do áudio com transcrições simuladas e arquivo real em WAV;
-- identificação de termos críticos e classificação de risco;
-- tratamento de negação em frases como “sem falta de ar”;
-- remoção de duplicidade em termos, como “cansaço” e “cansaço extremo”;
-- análise de sinais vitais simulados;
-- análise estruturada de imagem de monitor multiparamétrico;
-- análise de prescrições médicas simuladas;
-- integração dos módulos em um pipeline multimodal;
-- geração de alertas estruturados em JSON;
-- registro de evidências de execução em arquivos TXT.
-
-## 15. Exemplos de Anomalias Detectadas
-
-Durante os testes, foram detectadas anomalias como:
+### 15.2. Anomalias Detectadas
 
 | Tipo de dado | Evento | Gravidade |
 |---|---|---|
 | Áudio/texto | Falta de ar | crítico |
+| Áudio/texto | Dor no peito | crítico |
+| Áudio/texto | Confusão mental | crítico |
 | Áudio/texto | Tontura | alto |
 | Áudio/texto | Cansaço extremo | alto |
-| Sinais vitais | Frequência respiratória elevada | atenção |
-| Sinais vitais | PVC elevada | alto |
-| Vídeo | Movimento brusco durante fisioterapia | alto |
+| DPP | Ideação suicida ("vontade de morrer") | crítico |
+| DPP | Risco de dano ao bebê ("machucar meu filho") | crítico |
+| DPP | Psicose ("ouço vozes") | crítico |
+| DPP | Dissociação ("saio do meu corpo") | crítico |
+| DPP | Culpa materna ("me sinto culpada") | atenção |
+| Sinais vitais | Frequência cardíaca elevada (120 bpm) | alto |
+| Sinais vitais | PVC elevada (14 mmHg) | alto |
+| Sinais vitais | Frequência respiratória elevada (24 rpm) | atenção |
+| Vídeo | 14 movimentos bruscos detectados | alto |
 | Prescrição | Duplicidade de Heparina | crítico |
-| Prescrição | Aumento relevante de Morfina | crítico |
-| Prescrição | Suspensão inesperada de antibiótico | alto |
+| Prescrição | Aumento de Morfina (2→10 mg, 5x) | crítico |
+| Prescrição | Aumento de Midazolam (5→15 mg, 3x) | crítico |
+| Prescrição | Suspensão de Antibiótico | alto |
 
-## 16. Limitações
+### 15.3. Saídas Geradas
 
-A solução apresentada possui finalidade acadêmica.
+| Arquivo | Descrição |
+|---|---|
+| `outputs/exemplos_alertas.json` | Alerta final do pipeline multimodal |
+| `outputs/resultado_audio.json` | Análise de transcrições simuladas |
+| `outputs/resultado_audio_real.json` | Análise de áudio real (SpeechRecognition) |
+| `outputs/resultado_audio_azure.json` | Análise de áudio (Azure) |
+| `outputs/resultado_prescricoes.json` | Análise de prescrições |
+| `outputs/resultado_imagem_sinais_vitais.json` | Análise de imagem de monitor |
+| `outputs/resultado_video.json` | Análise de vídeo (MediaPipe Pose) |
+| `outputs/resultado_checklist_dpp.json` | Checklist completo DPP + validação |
 
-Os dados utilizados são simulados ou gerados para demonstração. O sistema não deve ser utilizado para diagnóstico médico real.
+## 16. Tecnologias Utilizadas
 
-A análise da imagem do monitor ainda não utiliza OCR automático. Os valores foram extraídos de forma estruturada assistida a partir da imagem.
+| Tecnologia | Uso no Projeto |
+|---|---|
+| Python 3.13 | Linguagem principal |
+| CSV / JSON | Organização de dados e saídas |
+| SpeechRecognition | Transcrição automática de áudio (Google Web Speech API) |
+| MediaPipe Pose | Detecção de pose humana e análise de movimentação em vídeo |
+| OpenCV | Processamento de vídeo frame a frame |
+| Azure AI Speech Service | Transcrição de áudio em pt-BR |
+| Azure Language Service | Análise de sentimento (provisionado) |
+| Azure Container Apps | Deploy de microsserviços |
+| Azure Storage Account | Armazenamento de modelos, dados e fila de revisão |
+| Azure Functions + Event Grid | Pipeline assíncrono |
+| GitHub | Versionamento de código |
+| VS Code | Ambiente de desenvolvimento |
 
-As regras de classificação foram simplificadas para demonstrar o conceito da solução.
+## 17. Limitações
 
-Em uma aplicação real, seria necessário validar os critérios com profissionais da saúde, protocolos hospitalares, bases clínicas reais e requisitos de segurança e privacidade de dados.
+A solução apresentada possui finalidade acadêmica e as seguintes limitações são conhecidas:
 
-## 17. Conclusão
+1. **Dados simulados** — os dados utilizados são simulados ou gerados para demonstração. O sistema não deve ser utilizado para diagnóstico médico real.
 
-O projeto demonstra a viabilidade de uma solução multimodal para apoio ao monitoramento clínico preventivo.
+2. **Análise de imagem sem OCR** — a extração de sinais vitais da imagem do monitor utiliza valores estruturados manualmente. OCR automático (Azure Computer Vision, Tesseract) é uma evolução futura.
 
-A integração entre áudio, vídeo, sinais vitais, imagem de monitor e prescrições permite ampliar a capacidade de identificação de riscos e gerar alertas mais completos para a equipe médica.
+3. **Classificação baseada em regras** — as regras de classificação de áudio e DPP dependem de correspondência exata de frases. Expressões indiretas de risco (como "culpa por deixar o bebê" vs. "me sinto culpada") podem não ser detectadas. Modelos de NLP com embeddings semânticos (BERT, GPT) mitigariam essa limitação.
 
-A implementação mostrou que é possível processar um arquivo de áudio real, transcrever automaticamente o conteúdo, identificar termos críticos e combinar essa análise com outros módulos clínicos.
+4. **Cenário DPP 11** — a taxa de acerto do checklist DPP é 93.3% (14/15). O cenário 11 ("Conflito trabalho-maternidade com culpa") não foi classificado corretamente por expressar culpa de forma indireta, sem corresponder a nenhuma frase monitorada.
 
-Como evolução futura, a solução pode ser aprimorada com integração direta aos serviços Azure, uso de OCR automático para leitura de monitores, modelos de machine learning para detecção de anomalias e validação com especialistas da área da saúde.
+5. **Sem validação clínica real** — os critérios de classificação não foram validados com profissionais de saúde ou protocolos hospitalares reais.
+
+6. **Sem proteção de dados sensíveis** — em uma aplicação real, seria necessário implementar conformidade com LGPD/HIPAA, criptografia de dados de pacientes e controle de acesso.
+
+7. **Modelo de ML não integrado** — a arquitetura prevê TF-IDF + LDA + Regressão Logística com calibração, mas a implementação atual utiliza apenas regras baseadas em flags clínicas.
+
+## 18. Evolução Futura
+
+- Integração direta com serviços Azure (Speech, Language, Computer Vision);
+- OCR automático para leitura de monitores multiparamétricos;
+- Modelos de ML para classificação de risco (TF-IDF + LDA + LogReg com calibração);
+- Embeddings semânticos (BERT/GPT) para detecção de expressões indiretas de risco;
+- Pipeline assíncrono com Azure Functions + Event Grid;
+- Escala EPDS integrada ao fluxo de monitoramento DPP;
+- Validação clínica com especialistas em saúde mental perinatal;
+- Conformidade com LGPD/HIPAA para dados sensíveis de pacientes.
+
+## 19. Conclusão
+
+O projeto demonstra a viabilidade de uma solução multimodal para apoio ao monitoramento clínico preventivo, com módulo especializado em Depressão Pós-Parto.
+
+A integração entre áudio, vídeo (MediaPipe Pose), sinais vitais, imagem de monitor e prescrições permite ampliar a capacidade de identificação de riscos e gerar alertas mais completos para a equipe médica.
+
+O módulo DPP demonstrou eficácia na detecção de flags clínicas de alto risco (ideação suicida, risco de dano ao bebê, psicose puerperal, dissociação) com **93.3% de acerto** nos cenários de validação e **100% de acerto** na matriz de severidade.
+
+A validação cruzada de todos os módulos confirmou:
+- **100% de acerto** na análise de áudio geral (5/5 transcrições);
+- **100% de acerto** na análise de prescrições (8/8 cenários);
+- **100% de acerto** na matriz de severidade DPP (8/8 exemplos);
+- **93.3% de acerto** no checklist DPP (14/15 cenários clínicos).
+
+A implementação mostrou que é possível processar áudio real, detectar movimentação anômala em vídeo, analisar sinais vitais, verificar prescrições e classificar risco de DPP em um pipeline integrado, gerando alertas estruturados e acionáveis para equipes de saúde.
+
+O resultado completo da validação está disponível em `outputs/resultado_checklist_dpp.json`.

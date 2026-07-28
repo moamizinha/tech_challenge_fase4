@@ -2,11 +2,11 @@
     "tipo_dado": "imagem_sinais_vitais",
     "evento": "analise_imagem_monitor",
     "gravidade": "alto",
-    "timestamp": "2026-07-09T17:51:21.800508",
+    "timestamp": "2026-07-28T11:55:56.680257",
     "sinais_extraidos": {
         "fonte": "imagem_monitor_multiparametrico",
         "arquivo_imagem": "data\\images\\monitor_sinais_vitais.png",
-        "timestamp_analise": "2026-07-09T17:51:21.800508",
+        "timestamp_analise": "2026-07-28T11:55:56.680257",
         "frequencia_cardiaca": 120,
         "pressao_sistolica": 119,
         "pressao_diastolica": 79,

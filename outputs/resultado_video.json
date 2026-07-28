@@ -2,7 +2,7 @@
     "tipo_dado": "video",
     "evento": "analise_de_video_clinico",
     "gravidade": "alto",
-    "timestamp": "2026-07-26T18:15:01.921246",
+    "timestamp": "2026-07-28T11:57:35.193661",
     "arquivo_video": "data\\videos\\fisioterapia.mp4",
     "frames_processados": 900,
     "descricao": "Análise de movimentação de paciente via MediaPipe Pose.",
@@ -10,7 +10,7 @@
         {
             "frame": 3,
             "timestamp_seg": 0.1,
-            "deslocamento": 0.3519,
+            "deslocamento": 0.3518,
             "classificacao": "movimento_brusco",
             "gravidade": "alto"
         },
@@ -38,7 +38,7 @@
         {
             "frame": 70,
             "timestamp_seg": 2.33,
-            "deslocamento": 0.2649,
+            "deslocamento": 0.2648,
             "classificacao": "movimento_brusco",
             "gravidade": "alto"
         },
@@ -66,7 +66,7 @@
         {
             "frame": 195,
             "timestamp_seg": 6.5,
-            "deslocamento": 0.2439,
+            "deslocamento": 0.2443,
             "classificacao": "movimento_brusco",
             "gravidade": "alto"
         },
@@ -87,7 +87,7 @@
         {
             "frame": 755,
             "timestamp_seg": 25.17,
-            "deslocamento": 0.4439,
+            "deslocamento": 0.444,
             "classificacao": "movimento_brusco",
             "gravidade": "alto"
         },
