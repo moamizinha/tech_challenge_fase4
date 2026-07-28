@@ -1,6 +1,6 @@
 {
     "paciente_id": "PACIENTE_SIMULADO_001",
-    "timestamp": "2026-07-09T17:52:07.415458",
+    "timestamp": "2026-07-28T12:00:05.389344",
     "gravidade_final": "crítico",
     "recomendacao": "Acionar equipe médica imediatamente e priorizar atendimento.",
     "resultados_modulos": [
@@ -8,7 +8,7 @@
             "tipo_dado": "audio_texto",
             "evento": "analise_de_transcricao",
             "gravidade": "crítico",
-            "timestamp": "2026-07-09T17:52:07.415458",
+            "timestamp": "2026-07-28T11:59:31.967908",
             "descricao": "Paciente relata falta de ar, tontura e cansaço extremo durante a consulta.",
             "termos_detectados": [
                 {
@@ -35,20 +35,120 @@
             "tipo_dado": "video",
             "evento": "analise_de_video_clinico",
             "gravidade": "alto",
-            "timestamp": "2026-07-09T17:52:07.415458",
-            "evento_observado": "Paciente apresentou movimento brusco durante exercício de fisioterapia.",
-            "intensidade_movimento": 0.82,
-            "descricao": "Movimento ou evento fora do padrão esperado detectado no vídeo."
+            "timestamp": "2026-07-28T12:00:05.386813",
+            "arquivo_video": "C:\\Users\\miche\\Projetos\\tech_challenge_fase4\\data\\videos\\fisioterapia.mp4",
+            "frames_processados": 900,
+            "descricao": "Análise de movimentação de paciente via MediaPipe Pose.",
+            "anomalias_detectadas": [
+                {
+                    "frame": 3,
+                    "timestamp_seg": 0.1,
+                    "deslocamento": 0.3518,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 4,
+                    "timestamp_seg": 0.13,
+                    "deslocamento": 0.3766,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 11,
+                    "timestamp_seg": 0.37,
+                    "deslocamento": 0.1764,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 49,
+                    "timestamp_seg": 1.63,
+                    "deslocamento": 0.3758,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 70,
+                    "timestamp_seg": 2.33,
+                    "deslocamento": 0.2648,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 91,
+                    "timestamp_seg": 3.03,
+                    "deslocamento": 0.2816,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 129,
+                    "timestamp_seg": 4.3,
+                    "deslocamento": 0.2756,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 146,
+                    "timestamp_seg": 4.87,
+                    "deslocamento": 0.2129,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 195,
+                    "timestamp_seg": 6.5,
+                    "deslocamento": 0.2443,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 196,
+                    "timestamp_seg": 6.53,
+                    "deslocamento": 0.1586,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 717,
+                    "timestamp_seg": 23.9,
+                    "deslocamento": 0.3713,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 755,
+                    "timestamp_seg": 25.17,
+                    "deslocamento": 0.444,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 758,
+                    "timestamp_seg": 25.27,
+                    "deslocamento": 0.4291,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                },
+                {
+                    "frame": 882,
+                    "timestamp_seg": 29.4,
+                    "deslocamento": 0.3073,
+                    "classificacao": "movimento_brusco",
+                    "gravidade": "alto"
+                }
+            ]
         },
         {
             "tipo_dado": "imagem_sinais_vitais",
             "evento": "analise_imagem_monitor",
             "gravidade": "alto",
-            "timestamp": "2026-07-09T17:52:07.415458",
+            "timestamp": "2026-07-28T12:00:05.389344",
             "sinais_extraidos": {
                 "fonte": "imagem_monitor_multiparametrico",
                 "arquivo_imagem": "C:\\Users\\miche\\Projetos\\tech_challenge_fase4\\data\\images\\monitor_sinais_vitais.png",
-                "timestamp_analise": "2026-07-09T17:52:07.415458",
+                "timestamp_analise": "2026-07-28T12:00:05.388832",
                 "frequencia_cardiaca": 120,
                 "pressao_sistolica": 119,
                 "pressao_diastolica": 79,
@@ -93,7 +193,7 @@
             "tipo_dado": "prescricoes",
             "evento": "analise_de_prescricoes",
             "gravidade": "crítico",
-            "timestamp": "2026-07-09T17:52:07.415458",
+            "timestamp": "2026-07-28T12:00:05.389344",
             "descricao": "Análise de prescrições simuladas para identificação de alterações inesperadas.",
             "total_prescricoes_analisadas": 8,
             "total_prescricoes_com_alerta": 6,
@@ -103,7 +203,7 @@
                     "evento": "analise_de_prescricao",
                     "prescricao_id": "PRESC_002",
                     "paciente_id": "PACIENTE_002",
-                    "timestamp": "2026-07-09T17:52:07.415458",
+                    "timestamp": "2026-07-28T12:00:05.389344",
                     "medicamento": "Insulina",
                     "dose_atual": 20.0,
                     "dose_anterior": 8.0,
@@ -131,7 +231,7 @@
                     "evento": "analise_de_prescricao",
                     "prescricao_id": "PRESC_003",
                     "paciente_id": "PACIENTE_003",
-                    "timestamp": "2026-07-09T17:52:07.415458",
+                    "timestamp": "2026-07-28T12:00:05.389344",
                     "medicamento": "Heparina",
                     "dose_atual": 5000.0,
                     "dose_anterior": 5000.0,
@@ -159,7 +259,7 @@
                     "evento": "analise_de_prescricao",
                     "prescricao_id": "PRESC_004",
                     "paciente_id": "PACIENTE_004",
-                    "timestamp": "2026-07-09T17:52:07.415458",
+                    "timestamp": "2026-07-28T12:00:05.389344",
                     "medicamento": "Morfina",
                     "dose_atual": 10.0,
                     "dose_anterior": 2.0,
@@ -187,7 +287,7 @@
                     "evento": "analise_de_prescricao",
                     "prescricao_id": "PRESC_006",
                     "paciente_id": "PACIENTE_006",
-                    "timestamp": "2026-07-09T17:52:07.415458",
+                    "timestamp": "2026-07-28T12:00:05.389344",
                     "medicamento": "Antibiótico",
                     "dose_atual": 0.0,
                     "dose_anterior": 1000.0,
@@ -210,7 +310,7 @@
                     "evento": "analise_de_prescricao",
                     "prescricao_id": "PRESC_007",
                     "paciente_id": "PACIENTE_007",
-                    "timestamp": "2026-07-09T17:52:07.415458",
+                    "timestamp": "2026-07-28T12:00:05.389344",
                     "medicamento": "Midazolam",
                     "dose_atual": 15.0,
                     "dose_anterior": 5.0,
@@ -238,7 +338,7 @@
                     "evento": "analise_de_prescricao",
                     "prescricao_id": "PRESC_008",
                     "paciente_id": "PACIENTE_008",
-                    "timestamp": "2026-07-09T17:52:07.415458",
+                    "timestamp": "2026-07-28T12:00:05.389344",
                     "medicamento": "Paracetamol",
                     "dose_atual": 750.0,
                     "dose_anterior": 500.0,
